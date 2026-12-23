@@ -23,7 +23,7 @@
 <div class=error role=alert></div><div class=row><button type=button id=remove>Delete</button><button type=button id=done class=push>Mark done</button><button class="primary push" id=save>Save call</button></div></form></dialog>
 <dialog id=settings><div class=stack><div class=row><h2>Data storage</h2><button class=push data-close>Close</button></div>
 <p id=info></p><button id=logout hidden>Sign out & return to local calls</button>
-<form id=login><details><summary>Supabase setup &amp; SQL</summary><p>In your own Supabase project, run the following once in SQL Editor. Create a confirmed email/password user under Authentication. Use your project URL and publishable key below. Never use a secret or service role key.</p>
+<form id=login><h3>Sign in to Callbook</h3><details><summary>Supabase setup &amp; SQL</summary><p>In your own Supabase project, run the following once in SQL Editor. Create a confirmed email/password user under Authentication. The public connection settings are in config.js. Never use a secret or service role key.</p>
 <pre id=sql>begin;
 create table public.recruiter_calls (
  id uuid primary key,
@@ -47,10 +47,9 @@ create policy own_calls on public.recruiter_calls for all to authenticated
  using ((select auth.uid()) = owner_id)
  with check ((select auth.uid()) = owner_id);
 commit;</pre><button type=button id=copy>Copy SQL</button></details>
-<label>Project URL<input type=url name=url required placeholder="https://projectref.supabase.co"></label>
-<label>Publishable key<input name=key required pattern="sb_publishable_[A-Za-z0-9_\-]+" placeholder="sb_publishable_…"></label>
 <label>Email<input name=email type=email required autocomplete=username></label><label>Password<input name=password type=password required autocomplete=current-password></label>
 <button class=primary>Connect to Supabase</button></form><div class=error role=alert></div></div></dialog>
+<script src="./config.js"></script>
 <script>
 'use strict'
 const $=id=>document.getElementById(id), form=$('record'), fields=form.elements,
@@ -75,7 +74,7 @@ function render(){
  '<div class=empty>'+document.querySelector('svg').outerHTML+'<h3>'+(rows.length?'No matching calls':'Log your first recruiter call')+'</h3><p>'+(rows.length?'Try another date group or clear your filters.':'Add a contact and choose when to follow up.')+'</p><button id=emptyBtn>'+(rows.length?'Show all calls':'＋ Log call')+'</button></div>'
  $('list').querySelectorAll('article button').forEach((b,i)=>b.onclick=()=>edit(shown[i]))
  if($('emptyBtn'))$('emptyBtn').onclick=rows.length?reset:()=>edit()
- $('storage').textContent=cloud?'Supabase · Connected':'Local storage'
+ $('storage').textContent=cloud?'Supabase · Connected':'Local storage · Sign in'
 }
 function reset(){view='All calls';$('search').value=$('filter').value='';render()}
 function errorBox(){return document.querySelector('dialog[open] .error')||$('warning')}
@@ -84,7 +83,27 @@ async function run(fn){
  busy=true;errorBox().textContent=''
  try{await fn()}catch(e){errorBox().textContent=e.message}finally{busy=false}
 }
+const config=window.SUPABASE_CONFIG
+const sessionKey='callbook:session:'+config?.url
+function client(email){
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config?.url)||!/^sb_publishable_[\w-]+$/.test(config?.key))
+   throw Error('Cloud settings unavailable. Reload the page.')
+ return {...config,email}
+}
+function remember(c,auth){
+ if(!auth.access_token||!auth.refresh_token)throw Error('Please sign in again.')
+ c.token=auth.access_token
+ c.refresh=auth.refresh_token
+ c.expires=Date.now()+auth.expires_in*1000
+ try{sessionStorage.setItem(sessionKey,JSON.stringify({email:c.email,token:c.token,refresh:c.refresh,expires:c.expires}))}
+ catch{$('warning').textContent='Sign in again after reloading this tab.'}
+}
+function forget(){try{sessionStorage.removeItem(sessionKey)}catch{}}
 async function api(c,path,method='GET',data,prefer='return=representation'){
+ if(c.refresh && c.expires<Date.now()+60000){
+   const auth=await api(client(c.email),'/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:c.refresh})
+   remember(c,auth)
+ }
  const headers={apikey:c.key,'Content-Type':'application/json'}
  if(c.token){headers.Authorization='Bearer '+c.token;headers.Prefer=prefer}
  const res=await fetch(c.url+path,{method,headers,body:JSON.stringify(data),redirect:'error',signal:AbortSignal.timeout(20000)})
@@ -156,24 +175,26 @@ document.querySelectorAll('dialog').forEach(d=>d.oncancel=e=>{if(busy)e.preventD
 $('refresh').onclick=()=>run(async()=>{rows=await read(cloud);render()})
 $('storage').onclick=()=>{
  if(busy)return
- $('info').textContent=cloud?'Connected as '+cloud.email+'. Refresh to see changes from other devices. Reloading returns to local mode.':'Calls stay in this browser at this file location. Export a backup before moving the file or clearing browser data. Cloud calls are separate. To transfer calls, export locally, connect, then import.'
+ $('info').textContent=cloud?'Connected as '+cloud.email+'. Refresh to see changes from other devices. You stay signed in when you reload this tab. Sign out on shared devices.':'Local calls stay in this browser. To move them to your account, export a backup, sign in, then import it.'
  $('login').hidden=!!cloud;$('logout').hidden=!cloud;$('settings').querySelector('.error').textContent='';$('settings').showModal()
 }
 $('copy').onclick=()=>run(async()=>{await navigator.clipboard.writeText($('sql').textContent);$('copy').textContent='Copied'})
 $('login').onsubmit=e=>{
  e.preventDefault()
  run(async()=>{
- const c=Object.fromEntries(new FormData($('login')))
- c.url=c.url.trim().replace(/\/$/,'')
- if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.url))throw Error('Use your hosted Supabase project URL.')
- const password=c.password;delete c.password;$('login').elements.password.value=''
+ const inputs=$('login').elements
+ const c=client(inputs.email.value.trim())
+ const password=inputs.password.value
+ inputs.password.value=''
  const auth=await api(c,'/auth/v1/token?grant_type=password','POST',{email:c.email,password})
- c.token=auth.access_token
- rows=await read(c);cloud=c;$('settings').close();reset()
+ remember(c,auth)
+ try{rows=await read(c)}catch(e){forget();throw e}
+ cloud=c;$('settings').close();reset()
  })
 }
 $('logout').onclick=()=>run(async()=>{
  const local=await read(null),c=cloud
+ forget()
  cloud=null;rows=local;$('settings').close();reset()
  try{await api(c,'/auth/v1/logout?scope=local','POST')}catch{$('warning').textContent='Disconnected locally. Could not confirm server sign-out.'}
 })
@@ -196,5 +217,24 @@ $('file').onchange=()=>run(async()=>{
 })
 let today=date()
 setInterval(()=>{if(today!==date()){today=date();render()}},30000)
-render();$('refresh').click()
+render()
+run(async()=>{
+ let saved
+ try{saved=JSON.parse(sessionStorage.getItem(sessionKey))}catch{}
+ if(saved?.refresh){
+   $('storage').textContent='Reconnecting…'
+   try{
+     const c={...client(saved.email),token:saved.token,refresh:saved.refresh,expires:saved.expires}
+     rows=await read(c)
+     cloud=c
+     reset()
+     return
+   }catch{
+     forget()
+     $('warning').textContent='Could not reconnect. Showing local calls only. Sign in again.'
+   }
+ }
+ rows=await read(null)
+ render()
+})
 </script></html>
