@@ -13,25 +13,40 @@
 #alertStatus{font-size:12px;color:#586880}
 #who,#match{overflow-wrap:anywhere}
 @media(max-width:720px){.actions{grid-column:1/-1}.actions>*{flex:auto;text-align:center}#storage{font-size:12px;padding:9px}nav{gap:6px}}
+#tabs{margin:18px 0;gap:5px}#tabs button{border:none;background:transparent;color:#52637c}#tabs [aria-pressed=true]{background:#193257;color:white}
+#find{flex:1;min-width:150px}.tile{border-top:1px solid #e4eaf2;padding:20px;display:grid;gap:8px;overflow-wrap:anywhere}.tile h3{margin:0;font-size:17px}.tile .actions{grid-column:auto}#notice,#vacancy{color:#925116}#inputs label:has(textarea){grid-column:1/-1}#inputs input[type=checkbox]{display:inline;width:auto}fieldset{border:1px solid #d7deea;border-radius:12px;min-width:0;display:grid;gap:9px}#rounds,#detailsForm{min-width:0;grid-template-columns:minmax(0,1fr)}#inputs{align-items:end}#inputs label:has([name=memo]) textarea{height:72px}#tabs button{padding:9px 10px}#tip,#appTip{background:#edf6ff;color:#234c99}#erase{color:#ab3041}
 </style>
 <header><nav><svg viewBox="0 0 24 24"><path d="M3 3h5l2 5-3 2q2 5 7 7l2-3 5 2v5Q5 23 3 3Z" stroke-linejoin="round"/></svg><strong>Callbook</strong><button class=push id=storage>Local storage</button></nav></header>
-<main><div class=row><div><p id=day></p><h1>Recruiter calls</h1></div><button id=alerts class=push>Enable reminders</button><button id=add class=primary>＋ Log call</button></div>
-<div id=alertStatus role=status></div><div id=stats></div><div id=warning role=alert></div>
+<main><div class=row><div><p id=day></p><h1>Recruiter calls</h1></div><button id=alerts class=push>Enable reminders</button><button id=quick>Quick call</button><button id=add class=primary>＋ Log call</button></div>
+<div id=alertStatus role=status></div><div id=warning role=alert></div><div class=row id=tabs></div>
+<section id=desk hidden>
+<div class=row><input id=find type=search placeholder="Search…" aria-label="Search workspace"><button id=newItem class=primary></button><button id=reload>Refresh</button></div>
+<div id=results></div></section>
+<dialog id=detail><form id=detailsForm>
+<div class=row><h2 id=caption></h2><button type=button class=push data-close>Close</button></div>
+<div class=grid id=inputs></div>
+<div id=rounds></div>
+<button type=button id=roundAdd>＋ Interview round</button>
+<div id=notice role=status></div><div class=error role=alert></div>
+<div class=row><button type=button id=erase>Delete</button><button class="push primary">Save</button></div>
+</form></dialog>
+<datalist id=people></datalist><datalist id=firms></datalist>
+<div id=calls><div id=stats></div>
 <section><div class=row><input type=search id=search aria-label="Search calls" placeholder="Search name, phone, agency or company…"><select id=filter aria-label="Filter by stage"><option value="">All stages</option></select><button id=refresh>Refresh</button></div>
 <div class=head><div>Call date</div><div>Contact</div><div>Hiring company</div><div>Stage</div><div>Follow-up</div><div style="width:50px"></div></div><div id=list></div></section>
-<footer><div id=count></div><button class=push id=excel>Export all · Excel</button><button id=backup>Export all · JSON</button><button id=restore>Import</button><input hidden type=file accept=".json" id=file></footer></main>
+</div><footer><div id=count></div><button class=push id=excel>Export calls · Excel</button><button id=backup>Export all · JSON</button><button id=restore>Import</button><input hidden type=file accept=".json" id=file></footer></main>
 <dialog id=historyDialog><div class=stack><div class=row><h2 id=who></h2><button class=push data-close>Close</button></div><p id=match></p><button id=again class=primary>＋ Log another call</button><div id=timeline></div></div></dialog>
 <dialog id=editor><form id=record><div class=row><h2 id=title></h2><button type=button class=push data-close>Close</button></div>
 <div class=grid>
 <label>Call date *<input type=date name=called required></label><label>Call time<input type=time name=at_time></label>
-<label>Recruiter / interviewer<input name=contact maxlength=120></label><label>Phone number<input type=tel name=phone placeholder="+91" maxlength=35><small>10 digits default to India. Include +country code elsewhere.</small></label>
+<label>Recruiter / interviewer<input list=people name=contact maxlength=120></label><label>Phone number<input type=tel name=phone placeholder="+91" maxlength=35><small>10 digits default to India. Include +country code elsewhere.</small></label>
 <p id=duplicate hidden role=status></p><label>Caller type<select name=source><option>Unknown</option><option>Direct employer</option><option>Third-party agency</option><option>Referral</option><option>Other</option></select></label>
 <label>Agency / caller’s firm<input name=agency></label>
-<label>Caller location<input name=location placeholder="City or country"></label><label>Hiring company<input name=company></label>
+<label>Caller location<input name=location placeholder="City or country"></label><label>Hiring company<input list=firms name=company></label>
 <label>Job role<input name=job placeholder="Power BI Developer"></label><label>Hiring stage<select name=stage id=stage><option>New call</option><option>Missed call</option><option>CV shared</option><option>Shortlisted</option><option>Interview scheduled</option><option>Awaiting feedback</option><option>Offer</option><option>Rejected</option><option>Closed</option></select></label>
 <label>Follow-up action<select name=action id=action><option>None</option><option>Call back</option><option>Send CV</option><option>Email</option><option>WhatsApp</option><option>Attend interview</option><option>Check feedback</option><option>Other</option></select></label>
 <label>Follow-up date<input type=date name=due id=due></label></div>
-<label>Notes &amp; follow-up details<textarea name=notes rows=3 placeholder="What was discussed? What happens next?"></textarea></label>
+<button type=button id=tip></button><p id=vacancy></p><label>Notes &amp; follow-up details<textarea name=notes rows=3 placeholder="What was discussed? What happens next?"></textarea></label>
 <div class=error role=alert></div><div class=row><button type=button id=remove>Delete</button><button type=button id=done class=push>Mark done</button><button class="primary push" id=save>Save call</button></div></form></dialog>
 <dialog id=settings><div class=stack><div class=row><h2>Data storage</h2><button class=push data-close>Close</button></div>
 <p id=info></p><button hidden id=local>Disconnect and use local calls</button><button id=logout hidden>Sign out & return to local calls</button>
@@ -72,6 +87,7 @@ const fmt=d=>new Date(d+'T12:00').toLocaleDateString('en-GB',{day:'numeric',mont
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function followStatus(r){return r.completed?'Done':!r.due?'':r.due<date()?'Overdue':r.due===date()?'Today':'Upcoming'}
 function render(){
+ calls=rows.filter(isCall)
  groups=new Map()
  for(const r of rows){
   const k=groupKey(r)
@@ -82,21 +98,22 @@ function render(){
  $('add').disabled=$('restore').disabled=blocked
  checkAlerts()
  $('day').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})
- $('stats').innerHTML=['All calls','Overdue','Today','Upcoming'].map((s,i)=>'<button aria-pressed="'+(s===view)+'" class="'+(s===view?'active':'')+'"><i style="background:'+['#91acff','#ea657c','#f1af42','#27b197'][i]+'"></i>'+s+'<b>'+(i?rows.filter(r=>followStatus(r)===s).length:rows.length)+'</b></button>').join('')
+ $('stats').innerHTML=['All calls','Overdue','Today','Upcoming'].map((s,i)=>'<button aria-pressed="'+(s===view)+'" class="'+(s===view?'active':'')+'"><i style="background:'+['#91acff','#ea657c','#f1af42','#27b197'][i]+'"></i>'+s+'<b>'+(i?calls.filter(r=>followStatus(r)===s).length:calls.length)+'</b></button>').join('')
  Array.from($('stats').children).forEach((b,i)=>b.onclick=()=>{view=['All calls','Overdue','Today','Upcoming'][i];render()})
  let q=$('search').value.toLowerCase().trim(), stage=$('filter').value
- let shown=rows.filter(r=>(view==='All calls'||followStatus(r)===view)&&(!stage||stage===r.stage)&&(names.some(k=>String(r[k]??'').toLowerCase().includes(q))||(/^\+?[\d -]+$/.test(q)&&r.phone.replace(/\D/g,'').includes(q.replace(/\D/g,'')))))
+ let shown=calls.filter(r=>(view==='All calls'||followStatus(r)===view)&&(!stage||stage===r.stage)&&(names.some(k=>String(r[k]??'').toLowerCase().includes(q))||(/^\+?[\d -]+$/.test(q)&&r.phone.replace(/\D/g,'').includes(q.replace(/\D/g,'')))))
  shown.sort((a,b)=>view==='All calls'?(b.called+b.at_time).localeCompare(a.called+a.at_time):a.due.localeCompare(b.due))
- $('count').textContent=shown.length+' of '+rows.length+' calls'
+ $('count').textContent=shown.length+' of '+calls.length+' calls'
  $('list').innerHTML=shown.map(r=>`<article><div>${fmt(r.called)} <small style="display:inline">${esc(r.at_time)}</small></div>
  <div><b>${esc(r.contact||'Unknown caller')}</b><small>${esc(r.phone)}</small><small>${esc([r.source,r.agency,r.location].filter(Boolean).join(' · '))}</small></div>
  <div><b>${esc(r.company||'Undisclosed')}</b><small>${esc(r.job)}</small></div><div><span>${esc(r.stage)}</span></div>
  <div><b class="${followStatus(r)}">${followStatus(r)||'—'}</b><small>${r.due?esc(r.action)+' · '+fmt(r.due):''}</small></div><button class=edit>Edit</button>${actions(r)}</article>`).join('')||
- '<div class=empty>'+document.querySelector('svg').outerHTML+'<h3>'+(rows.length?'No matching calls':'Log your first recruiter call')+'</h3><p>'+(rows.length?'Try another date group or clear your filters.':'Add a contact and choose when to follow up.')+'</p><button id=emptyBtn>'+(rows.length?'Show all calls':'＋ Log call')+'</button></div>'
+ '<div class=empty>'+document.querySelector('svg').outerHTML+'<h3>'+(calls.length?'No matching calls':'Log your first recruiter call')+'</h3><p>'+(calls.length?'Try another date group or clear your filters.':'Add a contact and choose when to follow up.')+'</p><button id=emptyBtn>'+(calls.length?'Show all calls':'＋ Log call')+'</button></div>'
  $('list').querySelectorAll('.edit').forEach((b,i)=>b.onclick=()=>edit(shown[i]))
  $('list').querySelectorAll('.history').forEach((b,i)=>b.onclick=()=>historyFor(shown[i]))
  if(blocked)$('list').innerHTML='<div class=empty>Cloud disconnected. Use Refresh to retry or sign in again.</div>'
- if($('emptyBtn'))$('emptyBtn').onclick=rows.length?reset:()=>edit()
+ if($('emptyBtn'))$('emptyBtn').onclick=calls.length?reset:()=>edit()
+ workspace()
  $('storage').textContent=blocked?'Reconnect · Sign in':cloud?'Supabase · Connected':'Local storage · Sign in'
 }
 function reset(){view='All calls';$('search').value=$('filter').value='';render()}
@@ -179,7 +196,7 @@ async function change(method,data,id){
  const value=JSON.stringify(next)
  localStorage.setItem(key,value);snapshot=value;rows=next
  }
- $('editor').close();reset()
+ $('editor').close();$('detail').close();reset()
 }
 function sync(){
  $('due').disabled=$('action').value==='None'
@@ -194,7 +211,7 @@ function edit(r){
  if(r)names.forEach(k=>fields[k].value=r[k]??'')
  else{fields.called.value=date();fields.at_time.value=new Date().toTimeString().slice(0,5)}
  $('title').textContent=r?'Edit call':'Log call'
- previous();$('save').textContent=cloud?'Save to cloud':'Save locally'
+ fields.stage.onchange();fields.job.oninput();previous();$('save').textContent=cloud?'Save to cloud':'Save locally'
  $('remove').hidden=!r;sync();$('editor').querySelector('.error').textContent='';$('editor').showModal()
 }
 function validate(r){
@@ -209,7 +226,7 @@ function save(toggle){
  r.id=editing?.id||crypto.randomUUID()
  if(r.action==='None')r.due=null
  r.completed=toggle?!editing.completed:!!(editing?.completed&&editing.action===r.action&&editing.due===r.due)
- validate(r);await change(editing?'PATCH':'POST',r,editing?.id)
+ validate(r);if(!editing&&duplicate(fields)&&!confirm(duplicate(fields)+' — save separately?'))return;await change(editing?'PATCH':'POST',r,editing?.id)
  })
 }
 $('filter').innerHTML+=$('stage').innerHTML
@@ -225,7 +242,7 @@ $('refresh').onclick=()=>blocked?location.reload():run(async()=>{rows=await read
 $('storage').onclick=()=>{
  if(busy)return
  $('local').hidden=!blocked
- $('info').textContent=cloud?'Connected as '+cloud.email+'. Calls save directly to Supabase. '+(cloud.persist?'This device remembers your login.':'Signed in for this tab.'):(blocked?'Cloud unavailable. Retry sign-in or explicitly switch to local storage.':'Local calls stay in this browser. To move them to your account, export a backup, sign in, then import it.')
+ $('info').textContent=cloud?'Connected as '+cloud.email+'. All records save directly to Supabase. '+(cloud.persist?'This device remembers your login.':'Signed in for this tab.'):(blocked?'Cloud unavailable. Retry sign-in or explicitly switch to local storage.':'Local records stay in this browser. To move them to your account, export a backup, sign in, then import it.')
  $('login').hidden=!!cloud;$('logout').hidden=!cloud;$('settings').querySelector('.error').textContent='';$('settings').showModal()
 }
 $('copy').onclick=()=>run(async()=>{await navigator.clipboard.writeText($('sql').textContent);$('copy').textContent='Copied'})
@@ -260,12 +277,16 @@ $('file').onchange=()=>run(async()=>{
  const data=JSON.parse(await f.text()),seen=new Set(rows.map(r=>r.id)),add=[]
  if(!Array.isArray(data))throw Error('Choose a Callbook backup.')
  for(const r of data){
- if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(r.id)||typeof r.completed!=='boolean'||names.some(k=>typeof r[k]!=='string'&&!(k==='due'&&r[k]===null))||['stage','source','action'].some(k=>!Array.from(fields[k].options).some(o=>o.value===r[k])))throw Error('Invalid Callbook backup.')
+ if(!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(r.id)||typeof r.completed!=='boolean'||names.some(k=>typeof r[k]!=='string'&&!(k==='due'&&r[k]===null))||['stage','source','action'].filter(k=>!(k==='source'&&!isCall(r)||k==='stage'&&r.source===APP&&r.stage==='Applied')).some(k=>!Array.from(fields[k].options).some(o=>o.value===r[k])))throw Error('Invalid Callbook backup.')
  validate(r)
+ if(!isCall(r)){
+  const m=meta(r)
+  if(!Array.isArray(m.rounds)||m.rounds.some(t=>!Number.isFinite(Date.parse(t.time))||['title','uid','url'].some(k=>typeof t[k]!=='string'))||['email','memo','ref','url','jd','resume','Expected','Budget','Offered'].some(k=>typeof m[k]!=='string'))throw Error('Invalid tracker backup.')
+ }
  if(!seen.has(r.id)){add.push(Object.fromEntries(['id','completed',...names].map(k=>[k,r[k]])));seen.add(r.id)}
  }
- if(!add.length)throw Error('No new calls. Existing IDs are skipped.')
- if(confirm('Import '+add.length+' new calls into '+(cloud?cloud.email:'local storage')+'? Existing calls stay unchanged.')){await change('POST',add);if(cloud){rows=await read(cloud);render()}}
+ if(!add.length)throw Error('No new records. Existing IDs are skipped.')
+ if(confirm('Import '+add.length+' new records into '+(cloud?cloud.email:'local storage')+'? Existing calls stay unchanged.')){await change('POST',add);if(cloud){rows=await read(cloud);render()}}
 })
 function phoneNumber(value){
  let n=value.trim().replace(/[().\s-]/g,'')
@@ -284,18 +305,18 @@ function actions(r){
  const n=phoneNumber(r.phone)
  const text='Hi'+(r.contact?' '+r.contact:'')+', I’m following up on our conversation about '+(r.job||'the position')+(r.company?' at '+r.company:'')+'. Is there any update on the next steps? Thank you!'
  return '<div class="actions">'+(n?'<a href="tel:+'+n+'">Call</a><a class="wa" target="_blank" rel="noopener noreferrer" href="https://wa.me/'+n+'?text='+encodeURIComponent(text)+'">WhatsApp</a>':'')+
- '<button type="button" class="history">History ('+groups.get(groupKey(r)).length+')</button></div>'
+ '<button type="button" class="history">History ('+groups.get(groupKey(r)).filter(isCall).length+')</button></div>'
 }
 function previous(){
  const n=phoneNumber(fields.phone.value)
- const list=n?(groups.get('tel:'+n)||[]).filter(r=>r.id!==editing?.id):[]
+ const list=n?(groups.get('tel:'+n)||[]).filter(r=>isCall(r)&&r.id!==editing?.id):[]
  $('duplicate').hidden=!list.length
  $('duplicate').textContent=list.length?'Number already logged · '+list.length+' other call(s). Latest: '+(list[0].contact||list[0].company||'Unknown')+' on '+fmt(list[0].called)+'. Saving a new call keeps the previous entries.':''
 }
 fields.phone.oninput=previous
 function historyFor(r){
  if(busy)return
- const list=groups.get(groupKey(r))
+ const list=groups.get(groupKey(r)).filter(isCall)
  $('who').textContent=r.contact||r.phone||'Call history'
  $('match').textContent=phoneNumber(r.phone)?'Matched by phone · '+r.phone:r.contact?'Matched by name and agency. Check for namesakes.':'This entry has no contact details.'
  $('timeline').innerHTML=list.map(v=>`<div class="entry"><div class=row><b>${fmt(v.called)} ${esc(v.at_time)}</b><button class=push>Edit</button></div>
@@ -305,7 +326,7 @@ function historyFor(r){
  $('again').onclick=()=>{
   $('historyDialog').close();edit()
   for(const k of ['contact','phone','source','agency','location','company','job','stage'])fields[k].value=r[k]
-  previous()
+  previous();fields.stage.onchange();fields.job.oninput()
  }
  $('historyDialog').showModal()
 }
@@ -340,7 +361,7 @@ $('alerts').onclick=()=>run(async()=>{
  else{
   if(await Notification.requestPermission()!=='granted')throw Error('Allow notifications in browser site settings to enable reminders.')
   localStorage.setItem(reminderKey(),'on')
-  $('alertStatus').textContent='Reminders run while Callbook is open.'
+  $('alertStatus').textContent='Browser alerts run while open. Use Calendar for closed-app reminders.'
  }
  checkAlerts()
 })
@@ -375,7 +396,7 @@ function workbookZip(files){
 }
 function excel(){
  const columns=['Call date','Time','Recruiter','Phone','Source','Agency','Location','Company','Role','Stage','Action','Due date','Status','Notes','Call ID']
- const values=[columns,...rows.map(r=>[r.called,r.at_time,r.contact,r.phone,r.source,r.agency,r.location,r.company,r.job,r.stage,r.action,r.due||'',followStatus(r),r.notes,r.id])]
+ const values=[columns,...calls.map(r=>[r.called,r.at_time,r.contact,r.phone,r.source,r.agency,r.location,r.company,r.job,r.stage,r.action,r.due||'',followStatus(r),r.notes,r.id])]
  const root='http://schemas.openxmlformats.org/',ss=root+'spreadsheetml/2006/main',rel=root+'officeDocument/2006/relationships'
  const link=(type,target)=>`<Relationships xmlns="${root}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/${type}" Target="${target}"/></Relationships>`
  const xml=values.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((s,j)=>{
@@ -397,6 +418,7 @@ function excel(){
 $('excel').onclick=()=>run(excel)
 
 $('local').onclick=()=>{forget();location.reload()}
+</script><script src="./tracker.js"></script><script>
 let today=date()
 setInterval(()=>{
  if(today!==date()){today=date();render()}
@@ -426,3 +448,4 @@ run(async()=>{
  render()
 })
 </script></html>
+
